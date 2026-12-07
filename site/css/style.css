@@ -149,7 +149,6 @@ input.wide, textarea { width: 100%; }
 .bar h2, .bar h3 { margin: 0; }
 details { margin-top: 6px; }
 details summary { cursor: pointer; color: var(--fg-muted); font-size: 13px; min-height: 28px; }
-iframe.flow { width: 100%; height: 680px; border: 1px solid var(--border); border-radius: var(--radius); background: #fff; }
 .obs { background: var(--ai-soft); border: 1px solid #ddd6fe; border-radius: var(--radius); padding: var(--space-3) var(--space-4); }
 .obs ol { margin: 0; padding-left: 22px; }
 
@@ -185,7 +184,6 @@ iframe.flow { width: 100%; height: 680px; border: 1px solid var(--border); borde
   .t.list tr { border-bottom: 1px solid var(--border-strong); padding: var(--space-2) 0; }
   .t.list td { border: 0; padding: 4px 8px; }
   .stat .v { font-size: 26px; }
-  iframe.flow { height: 460px; }
 }
 @media (prefers-reduced-motion: reduce) {
   *, *::before, *::after { transition: none !important; animation: none !important; }
