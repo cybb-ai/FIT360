@@ -26,6 +26,10 @@ https://cybb-ai.github.io/FIT360/
 3. 「② 每日名單」產生文案、確認、發送。
 4. 「月報」選 2026-10 看 10 月成效與月報。
 
+## 介面設計
+
+用 [ui-ux-pro-max](https://github.com/nextlevelbuilder/ui-ux-pro-max-skill) 產生設計系統（查詢「fitness gym membership CRM dashboard」）：App Shell（側欄＋資料表）、Minimalism & Swiss 風格、健身橘＋綠色狀態色、Barlow＋Noto Sans TC 字體、SVG 圖示（不用 emoji）、鍵盤焦點框、44px 觸控目標、支援 375～1440px 與減少動態效果。
+
 ## 技術說明
 
 - 純 HTML／CSS／JavaScript，沒有建置步驟。規則程式在 `site/js/rules.js`，每條規則都標 PRD 規則編號。

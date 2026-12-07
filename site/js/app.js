@@ -100,8 +100,10 @@ const App = (() => {
 
   // ---------- 畫面 ----------
   const PAGES = [
-    ['home', '總覽與流程圖'], ['upload', '① 上傳資料'], ['daily', '② 每日名單與發送'], ['records', '發送與沒發紀錄'],
-    ['judge', '判斷表查詢'], ['effect', '成效明細'], ['report', '月報'], ['line', 'LINE 封鎖通知'], ['settings', '設定'],
+    ['home', '總覽與流程圖', 'home', ''], ['upload', '上傳資料', 'upload', '每日作業'], ['daily', '每日名單與發送', 'list', '每日作業'],
+    ['records', '發送與沒發紀錄', 'send', '每日作業'], ['line', 'LINE 封鎖通知', 'userx', '每日作業'],
+    ['judge', '判斷表查詢', 'search', '查詢與報表'], ['effect', '成效明細', 'trend', '查詢與報表'], ['report', '月報', 'report', '查詢與報表'],
+    ['settings', '設定', 'sliders', '系統'],
   ];
   const ALLOWED = { staff: PAGES.map(p => p[0]), manager: ['home', 'report', 'effect', 'judge', 'records', 'settings'], shop: ['home', 'report'] };
 
@@ -109,7 +111,15 @@ const App = (() => {
 
   function render() {
     const p = page();
-    $('#nav').innerHTML = PAGES.filter(([k]) => ALLOWED[S.role].includes(k)).map(([k, t]) => `<a href="#${k}" class="${k === p ? 'on' : ''}">${t}</a>`).join('');
+    let lastGroup = null;
+    $('#nav').innerHTML = PAGES.filter(([k]) => ALLOWED[S.role].includes(k)).map(([k, t, icon, group]) => {
+      const head = group !== lastGroup && group ? `<div class="nav-group">${group}</div>` : '';
+      lastGroup = group;
+      return `${head}<a href="#${k}" class="${k === p ? 'on' : ''}" ${k === p ? 'aria-current="page"' : ''}><svg class="ic" aria-hidden="true"><use href="#i-${icon}"/></svg><span>${t}</span></a>`;
+    }).join('');
+    const cur = PAGES.find(x => x[0] === p);
+    $('#pageTitle').textContent = cur ? cur[1] : '';
+    document.body.classList.remove('nav-open');
     $('#today').value = S.D;
     $('#role').value = S.role;
     const bsel = $('#roleBranch');
@@ -118,13 +128,22 @@ const App = (() => {
     bsel.style.display = S.role === 'shop' ? '' : 'none';
     if (S.role === 'shop' && branches.length && !branches.includes(S.roleBranch)) { S.roleBranch = branches[0]; localStorage.setItem('fit360-role-branch', S.roleBranch); }
     $('#fakeBadge').style.display = S.isFake ? '' : 'none';
+    $('#roleBranchWrap').style.display = S.role === 'shop' ? '' : 'none';
     const fn = { home: pHome, upload: pUpload, daily: pDaily, records: pRecords, judge: pJudge, effect: pEffect, report: pReport, line: pLine, settings: pSettings }[p];
     Promise.resolve(fn()).then(html => { $('#main').innerHTML = html; afterRender(p); });
+    $('#roleName').textContent = roleLabel();
   }
-  function afterRender(p) { if (p === 'report') renderObservations(); }
+  function afterRender(p) {
+    // 寬表格在小螢幕可以左右捲動，不讓整頁水平捲動
+    document.querySelectorAll('#main table.t:not(.list):not(.kv)').forEach(t => {
+      if (t.parentElement.classList.contains('tablewrap')) return;
+      const w = document.createElement('div'); w.className = 'tablewrap'; t.replaceWith(w); w.appendChild(t);
+    });
+    if (p === 'report') renderObservations();
+  }
 
   function needData() {
-    if (S.colErrors.length) return `<div class="card warn"><b>✋ 確認點① 資料異常：欄位或檔案對不上，系統已停止，不硬算（DATA-07）。</b>請到 <a href="#upload">① 上傳資料</a> 重新上傳正確的檔案。</div>`;
+    if (S.colErrors.length) return `<div class="card warn"><b><svg class="ic" aria-hidden="true"><use href="#i-hand"/></svg>確認點① 資料異常：欄位或檔案對不上，系統已停止，不硬算（DATA-07）。</b>請到 <a href="#upload">① 上傳資料</a> 重新上傳正確的檔案。</div>`;
     if (!S.ds) return `<div class="card">尚未上傳 ${h(S.D)}（含）以前的資料。請先到 <a href="#upload">① 上傳資料</a>。</div>`;
     return '';
   }
@@ -147,10 +166,10 @@ const App = (() => {
       <h3>流程與畫面對照</h3>
       <table class="t">
         <tr><th>流程圖</th><th>步驟</th><th>內容</th><th>人工介入</th><th>畫面</th></tr>
-        <tr><td>頁 1</td><td>1～2</td><td>專員上傳資料檔，存成原始快照，檢查欄位與最後日期；漏上傳日期補產生判斷表</td><td><span class="tag mn">人工操作</span> <span class="tag cp">✋確認點①</span></td><td><a href="#upload">① 上傳資料</a></td></tr>
-        <tr><td>頁 1</td><td>3～6</td><td>清理資料、產生每日判斷表（會籍、同意、七天限制）、標出觸發、選定觸發與沒發原因</td><td><span class="tag cp">✋確認點①</span>（資料異常、同日多筆）</td><td><a href="#daily">② 每日名單</a>、<a href="#judge">判斷表查詢</a></td></tr>
+        <tr><td>頁 1</td><td>1～2</td><td>專員上傳資料檔，存成原始快照，檢查欄位與最後日期；漏上傳日期補產生判斷表</td><td><span class="tag mn">人工操作</span> <span class="tag cp"><svg class="ic" aria-hidden="true"><use href="#i-hand"/></svg>確認點①</span></td><td><a href="#upload">① 上傳資料</a></td></tr>
+        <tr><td>頁 1</td><td>3～6</td><td>清理資料、產生每日判斷表（會籍、同意、七天限制）、標出觸發、選定觸發與沒發原因</td><td><span class="tag cp"><svg class="ic" aria-hidden="true"><use href="#i-hand"/></svg>確認點①</span>（資料異常、同日多筆）</td><td><a href="#daily">② 每日名單</a>、<a href="#judge">判斷表查詢</a></td></tr>
         <tr><td>頁 1</td><td>7</td><td>列出名單；AI 為可發會員寫建議文案並自動檢查（最多重新產生 2 次，再改用範本）</td><td>否</td><td><a href="#daily">② 每日名單</a></td></tr>
-        <tr><td>頁 1</td><td>8</td><td>專員看完整名單與每一則文案：確認、修改、移除</td><td><span class="tag cp">✋確認點②</span></td><td><a href="#daily">② 每日名單</a></td></tr>
+        <tr><td>頁 1</td><td>8</td><td>專員看完整名單與每一則文案：確認、修改、移除</td><td><span class="tag cp"><svg class="ic" aria-hidden="true"><use href="#i-hand"/></svg>確認點②</span></td><td><a href="#daily">② 每日名單</a></td></tr>
         <tr><td>頁 1</td><td>9～11</td><td>發送前用最新資料重新檢查；LINE 推播或記「未綁定」；寫入發送紀錄並回填判斷表</td><td>否</td><td><a href="#daily">② 每日名單</a>、<a href="#records">發送紀錄</a></td></tr>
         <tr><td>頁 1</td><td>12</td><td>未綁定會員人工傳送後勾選「人工發送」（隔天新名單產生前截止）</td><td><span class="tag mn">人工操作</span></td><td><a href="#daily">② 每日名單</a></td></tr>
         <tr><td>頁 1</td><td>15～16</td><td>LINE 封鎖／解除封鎖通知；專員到會員系統登錄</td><td><span class="tag mn">人工操作</span></td><td><a href="#line">LINE 封鎖通知</a></td></tr>
@@ -177,8 +196,8 @@ const App = (() => {
       <p class="muted">檔名需包含：會員名冊、到店紀錄、會籍購買、私教上課、同意與退訂、發送紀錄、LINE綁定、分館與人員。支援 UTF-8 與 Big5 編碼。</p>
       <p><button data-act="fake">載入假資料（示範用，TEST-01）</button> <span class="muted">假資料的結果不可當作必交產出。</span></p>
     </section>
-    ${S.colErrors.length ? `<section class="card warn"><h3>✋ 確認點① 資料異常：欄位名稱對不上，系統停止，不硬算</h3><ul>${S.colErrors.map(e => `<li>${h(e.name)}：缺少 ${e.miss.map(h).join('、')}</li>`).join('')}</ul><p>請專員確認檔案後重新上傳，流程才會繼續。</p></section>` : ''}
-    ${S.warnings.length ? `<section class="card caution"><h3>⚠ 畫面警告（不是確認點，流程繼續；名單仍要經過確認點②才會發送）</h3><ul>${S.warnings.map(w => `<li>${h(w)}</li>`).join('')}</ul></section>` : ''}
+    ${S.colErrors.length ? `<section class="card warn"><h3><svg class="ic" aria-hidden="true"><use href="#i-hand"/></svg>確認點① 資料異常：欄位名稱對不上，系統停止，不硬算</h3><ul>${S.colErrors.map(e => `<li>${h(e.name)}：缺少 ${e.miss.map(h).join('、')}</li>`).join('')}</ul><p>請專員確認檔案後重新上傳，流程才會繼續。</p></section>` : ''}
+    ${S.warnings.length ? `<section class="card caution"><h3><svg class="ic" aria-hidden="true"><use href="#i-alert"/></svg>畫面警告（不是確認點，流程繼續；名單仍要經過確認點②才會發送）</h3><ul>${S.warnings.map(w => `<li>${h(w)}</li>`).join('')}</ul></section>` : ''}
     <section class="card">
       <h3>目前使用的快照：${S.snapshot ? h(S.snapshot.date) : '（無）'}</h3>
       ${snapFiles.length ? `<table class="t"><tr><th>種類</th><th>檔名</th><th>筆數</th><th>最後日期</th><th>上傳於</th></tr>${snapFiles.map(([k, f]) => {
@@ -237,7 +256,7 @@ const App = (() => {
     const statusOf = id => day.results[id];
     return `
     ${day.backfilled ? '' : ''}
-    ${S.warnings.length ? `<div class="card caution">⚠ ${S.warnings.map(h).join('；')}（畫面警告，不是確認點）</div>` : ''}
+    ${S.warnings.length ? `<div class="card caution"><svg class="ic" aria-hidden="true"><use href="#i-alert"/></svg>${S.warnings.map(h).join('；')}（畫面警告，不是確認點）</div>` : ''}
     <section class="card">
       <h2>② 每日名單（${h(U.withWd(S.D))}）</h2>
       <div class="grid4">
@@ -248,7 +267,7 @@ const App = (() => {
       </div>
       <p class="muted">文案引擎：${AI.enabled() ? 'Gemini（' + h(cfg.geminiModel) + '）' : '本機示範產生器（非 AI；到「設定」填入 Gemini API 金鑰即可改用 AI）'}。LINE 推播：${cfg.lineRelayUrl ? '已設定推播中繼' : '未設定推播中繼，有綁定的會員會記「測試（未實際發送）」'}。</p>
     </section>
-    ${abnormal.length || paused.length ? `<section class="card warn"><h3>✋ 確認點① 資料異常：專員確認處理後，流程才繼續</h3>
+    ${abnormal.length || paused.length ? `<section class="card warn"><h3><svg class="ic" aria-hidden="true"><use href="#i-hand"/></svg>確認點① 資料異常：專員確認處理後，流程才繼續</h3>
       <p class="muted">這些會員今天不發，列入隔離清單（DATA-07、CON-03）。處理完成後如何接回流程，PRD 未寫（見待確認清單）。隔離清單可顯示原始值（DATA-10）。</p>
       <table class="t"><tr><th>會員編號</th><th>分館</th><th>問題</th><th>專員已處理</th></tr>
       ${abnormal.map(r => `<tr><td>${h(r.會員編號)}</td><td>${h(r.分館)}</td><td>${h(r.資料異常.replace(/^是：/, ''))}</td><td><input type="checkbox" data-cp1="${h(r.會員編號)}" ${day.cp1[r.會員編號] ? 'checked' : ''} ${isStaff ? '' : 'disabled'}></td></tr>`).join('')}
@@ -256,7 +275,7 @@ const App = (() => {
       </table></section>` : ''}
     <section class="card">
       <div class="bar">
-        <h3>✋ 確認點② 每日發送前：看完整名單與每一則文案，按確認才發（任一位專員皆可）</h3>
+        <h3><svg class="ic" aria-hidden="true"><use href="#i-hand"/></svg>確認點② 每日發送前：看完整名單與每一則文案，按確認才發（任一位專員皆可）</h3>
         <div>
           ${isStaff && !sent && !day.closed ? `<button data-act="gen" ${pending ? '' : 'disabled'}>產生建議文案（${pending} 則待產生）</button>
           <button data-act="confirmAll" ${pending ? 'disabled' : ''}>全部標記確認</button>
@@ -541,8 +560,8 @@ const App = (() => {
         <div><button data-act="print">下載 PDF（列印）</button> <button data-act="dlReport">下載 CSV</button></div></div>
       <h2>${h(ym.replace('-', ' 年 '))} 月 會員關懷月報｜${branch ? h(branch) + '版' : '全館版'}</h2>
       <p class="muted">產出：${h(S.D)}（本月第一個上班日為 ${h(firstWd || '')}；RPT-01、RPT-12）。不含會員姓名、手機與會員編號（RPT-03、RPT-04）。月報不設確認點，產生後直接交付（RPT-07）。</p>
-      ${S.isFake ? '<p class="warnText">⚠ 目前為假資料，結果不可當作必交產出（TEST-01）。</p>' : ''}
-      ${rep.preLaunch && !rep.hasPreSends ? '<p class="warnText">⚠ 本月沒有系統發送紀錄，也沒有上傳上線前的發送紀錄，發送數為 0。</p>' : ''}
+      ${S.isFake ? '<p class="warnText"><svg class="ic" aria-hidden="true"><use href="#i-alert"/></svg>目前為假資料，結果不可當作必交產出（TEST-01）。</p>' : ''}
+      ${rep.preLaunch && !rep.hasPreSends ? '<p class="warnText"><svg class="ic" aria-hidden="true"><use href="#i-alert"/></svg>本月沒有系統發送紀錄，也沒有上傳上線前的發送紀錄，發送數為 0。</p>' : ''}
       <h3>一、整體</h3>
       <div class="grid4">
         <div class="stat"><div class="k">發送數</div><div class="v">${rep.total.sent}</div></div>
@@ -638,10 +657,12 @@ const App = (() => {
   function alertBox(msg) { const el = $('#toast'); el.textContent = msg; el.style.display = 'block'; setTimeout(() => { el.style.display = 'none'; }, 5000); }
 
   async function onClick(e) {
+    if (e.target.closest('[data-close-nav]')) { document.body.classList.remove('nav-open'); return; }
     const t = e.target.closest('button');
     if (!t) return;
     const act = t.dataset.act;
     const day = S.day;
+    if (t.id === 'menuBtn' || t.closest('#menuBtn')) { document.body.classList.toggle('nav-open'); return; }
     if (t.dataset.copy) {
       const id = t.dataset.copy, a = day.actions[id];
       await navigator.clipboard.writeText(a && a.text ? a.text : day.drafts[id].text).catch(() => {});
