@@ -3,7 +3,11 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="theme-color" content="#1F2937">
 <title>超派健身聚樂館｜會員關懷系統</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Barlow:wght@400;500;600;700&family=Barlow+Condensed:wght@600;700&family=Noto+Sans+TC:wght@400;500;700&display=swap">
 <link rel="stylesheet" href="css/style.css">
 <script src="https://cdn.sheetjs.com/xlsx-0.20.3/package/dist/xlsx.full.min.js" defer></script>
 <script src="js/util.js" defer></script>
@@ -14,18 +18,56 @@
 <script src="js/app.js" defer></script>
 </head>
 <body>
-<header>
-  <div class="brand">超派健身聚樂館｜會員關懷系統 <span id="fakeBadge" class="tag cp" style="display:none">假資料</span></div>
-  <div class="ctl">
-    <label>今天 <input type="date" id="today"></label>
-    <label>身分 <select id="role"><option value="staff">行銷專員</option><option value="manager">行銷主管</option><option value="shop">店長</option></select></label>
-    <select id="roleBranch" style="display:none"></select>
+<svg width="0" height="0" style="position:absolute" aria-hidden="true">
+  <defs>
+    <symbol id="i-logo" viewBox="0 0 24 24"><path d="M6.5 6.5h11"/><path d="M6.5 17.5h11"/><path d="M3 9v6"/><path d="M21 9v6"/><path d="M6.5 4v16"/><path d="M17.5 4v16"/><path d="M12 6.5v11"/></symbol>
+    <symbol id="i-home" viewBox="0 0 24 24"><path d="m3 9 9-7 9 7v11a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/><polyline points="9 22 9 12 15 12 15 22"/></symbol>
+    <symbol id="i-upload" viewBox="0 0 24 24"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="17 8 12 3 7 8"/><line x1="12" x2="12" y1="3" y2="15"/></symbol>
+    <symbol id="i-list" viewBox="0 0 24 24"><path d="m3 17 2 2 4-4"/><path d="m3 7 2 2 4-4"/><path d="M13 6h8"/><path d="M13 12h8"/><path d="M13 18h8"/></symbol>
+    <symbol id="i-send" viewBox="0 0 24 24"><path d="m22 2-7 20-4-9-9-4Z"/><path d="M22 2 11 13"/></symbol>
+    <symbol id="i-search" viewBox="0 0 24 24"><circle cx="11" cy="11" r="8"/><path d="m21 21-4.3-4.3"/></symbol>
+    <symbol id="i-trend" viewBox="0 0 24 24"><polyline points="22 7 13.5 15.5 8.5 10.5 2 17"/><polyline points="16 7 22 7 22 13"/></symbol>
+    <symbol id="i-report" viewBox="0 0 24 24"><path d="M14.5 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V7.5L14.5 2z"/><polyline points="14 2 14 8 20 8"/><line x1="16" x2="8" y1="13" y2="13"/><line x1="16" x2="8" y1="17" y2="17"/></symbol>
+    <symbol id="i-userx" viewBox="0 0 24 24"><path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><line x1="17" x2="22" y1="8" y2="13"/><line x1="22" x2="17" y1="8" y2="13"/></symbol>
+    <symbol id="i-sliders" viewBox="0 0 24 24"><line x1="4" x2="4" y1="21" y2="14"/><line x1="4" x2="4" y1="10" y2="3"/><line x1="12" x2="12" y1="21" y2="12"/><line x1="12" x2="12" y1="8" y2="3"/><line x1="20" x2="20" y1="21" y2="16"/><line x1="20" x2="20" y1="12" y2="3"/><line x1="2" x2="6" y1="14" y2="14"/><line x1="10" x2="14" y1="8" y2="8"/><line x1="18" x2="22" y1="16" y2="16"/></symbol>
+    <symbol id="i-hand" viewBox="0 0 24 24"><path d="M18 11V6a2 2 0 0 0-4 0"/><path d="M14 10V4a2 2 0 0 0-4 0v2"/><path d="M10 10.5V6a2 2 0 0 0-4 0v8"/><path d="M18 8a2 2 0 1 1 4 0v6a8 8 0 0 1-8 8h-2c-2.8 0-4.5-.86-5.99-2.34l-3.6-3.6a2 2 0 0 1 2.83-2.82L7 15"/></symbol>
+    <symbol id="i-alert" viewBox="0 0 24 24"><path d="m21.73 18-8-14a2 2 0 0 0-3.48 0l-8 14A2 2 0 0 0 4 21h16a2 2 0 0 0 1.73-3Z"/><line x1="12" x2="12" y1="9" y2="13"/><line x1="12" x2="12.01" y1="17" y2="17"/></symbol>
+    <symbol id="i-menu" viewBox="0 0 24 24"><line x1="4" x2="20" y1="12" y2="12"/><line x1="4" x2="20" y1="6" y2="6"/><line x1="4" x2="20" y1="18" y2="18"/></symbol>
+    <symbol id="i-calendar" viewBox="0 0 24 24"><rect width="18" height="18" x="3" y="4" rx="2"/><line x1="16" x2="16" y1="2" y2="6"/><line x1="8" x2="8" y1="2" y2="6"/><line x1="3" x2="21" y1="10" y2="10"/></symbol>
+    <symbol id="i-user" viewBox="0 0 24 24"><circle cx="12" cy="8" r="4"/><path d="M4 21v-1a6 6 0 0 1 6-6h4a6 6 0 0 1 6 6v1"/></symbol>
+  </defs>
+</svg>
+<a class="skip" href="#main">跳到主要內容</a>
+<div class="shell">
+  <aside class="sidebar" aria-label="主選單">
+    <div class="brand">
+      <span class="logo"><svg class="ic" aria-hidden="true"><use href="#i-logo"/></svg></span>
+      <span class="brand-text"><b>超派健身聚樂館</b><small>會員關懷系統</small></span>
+    </div>
+    <nav id="nav"></nav>
+    <div class="side-foot">
+      <span id="fakeBadge" class="tag cp" style="display:none">目前使用假資料</span>
+      <p>依 PRD v1.0 建置的展示版。所有資料皆為虛構。</p>
+    </div>
+  </aside>
+  <div class="scrim" data-close-nav></div>
+  <div class="content">
+    <header class="topbar">
+      <button id="menuBtn" class="icon-btn" aria-label="開啟選單"><svg class="ic" aria-hidden="true"><use href="#i-menu"/></svg></button>
+      <h1 id="pageTitle"></h1>
+      <div class="ctl">
+        <label class="field"><svg class="ic" aria-hidden="true"><use href="#i-calendar"/></svg><span>今天</span><input type="date" id="today"></label>
+        <label class="field"><svg class="ic" aria-hidden="true"><use href="#i-user"/></svg><span>身分</span>
+          <select id="role"><option value="staff">行銷專員</option><option value="manager">行銷主管</option><option value="shop">店長</option></select></label>
+        <label class="field" id="roleBranchWrap"><span class="sr">分館</span><select id="roleBranch" aria-label="店長分館" style="display:none"></select></label>
+        <span id="roleName" class="sr"></span>
+      </div>
+    </header>
+    <main id="main" tabindex="-1"><p>載入中…</p></main>
+    <footer>身分切換僅供展示，正式版需登入與分館權限（PERM-02、TECH-02）。上傳的資料只存在這台電腦的瀏覽器。</footer>
   </div>
-</header>
-<nav id="nav"></nav>
-<div id="busy"></div>
-<main id="main"><p>載入中…</p></main>
-<div id="toast"></div>
-<footer>依 PRD v1.0 建置的展示版。身分切換僅供展示，正式版需登入與分館權限（PERM-02、TECH-02）。所有資料皆為虛構。</footer>
+</div>
+<div id="busy" role="status" aria-live="polite"></div>
+<div id="toast" role="status" aria-live="polite"></div>
 </body>
 </html>
