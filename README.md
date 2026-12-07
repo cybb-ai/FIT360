@@ -34,6 +34,6 @@ https://cybb-ai.github.io/FIT360/
 
 - 純 HTML／CSS／JavaScript，沒有建置步驟。規則程式在 `site/js/rules.js`，每條規則都標 PRD 規則編號。
 - AI：在「設定」填入 Gemini API 金鑰即用 Gemini；沒填時用本機示範產生器（非 AI），畫面會標示。
-- LINE 推播：靜態網站不能保管 Channel access token，需部署 `docs/line-relay.gs`（Google Apps Script 中繼）後在「設定」填入網址。沒設定時，有綁定的會員記「測試（未實際發送）」。
+- LINE 推播：靜態網站不能保管 Channel access token，推播經 Google Apps Script 中繼（`docs/line-relay.gs`，可與既有的 LINE webhook 共用同一個網址）。在「設定」填入網址與密語，可先按「傳一則測試訊息」。沒設定時，有綁定的會員記「測試（未實際發送）」。
 - 身分切換只供展示；正式版需登入與分館權限（PERM-02、TECH-02）。
 - 部署：`.github/workflows/pages.yml`，push 到 main 時自動部署 `site/`。第一次需在 repo Settings → Pages → Source 選「GitHub Actions」。
