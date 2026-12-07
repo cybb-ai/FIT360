@@ -28,12 +28,14 @@ const Store = (() => {
     holidays: ['2026-09-25', '2026-09-28', '2026-10-09', '2026-10-26', '2026-12-25', '2027-01-01'],
     geminiKey: '', geminiModel: 'gemini-2.5-flash',
     lineRelayUrl: '', lineRelaySecret: '',
+    // 人員 LINE userId（在設定頁填；有填的優先於 LINE綁定對照表）
+    staffUids: {},
   };
 
   function config() {
     try {
       const c = JSON.parse(localStorage.getItem('fit360-config') || '{}');
-      return { ...DEFAULT, ...c, offers: { ...DEFAULT.offers, ...(c.offers || {}) }, templates: { ...DEFAULT.templates, ...(c.templates || {}) } };
+      return { ...DEFAULT, ...c, offers: { ...DEFAULT.offers, ...(c.offers || {}) }, templates: { ...DEFAULT.templates, ...(c.templates || {}) }, staffUids: { ...(c.staffUids || {}) } };
     } catch (e) { return { ...DEFAULT }; }
   }
   function saveConfig(c) { localStorage.setItem('fit360-config', JSON.stringify(c)); }
