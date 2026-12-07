@@ -421,7 +421,8 @@ const App = (() => {
         bound: r.LINE綁定 === '是', uid: S.ds.line.get(id) || '', text: a && a.text ? a.text : d ? d.text : '', usedTemplate: !!(d && d.usedTemplate),
         action: a ? a.action : '', by: a ? a.by || '' : '', status: res ? (res.blocked ? '發送前檢查擋下（' + res.blocked + '）' : res.status) : '' };
     });
-    const staff = S.ds.lineStaff.map(x => ({ id: x.id, name: x.name, role: x.role, branch: x.branch, uid: x.uid || '' }));
+    const su = Store.config().staffUids;
+    const staff = S.ds.lineStaff.map(x => ({ id: x.id, name: x.name, role: x.role, branch: x.branch, uid: su[x.id] || x.uid || '' }));
     const members = [...S.ds.line.entries()].map(([id, uid]) => ({ id, uid }));
     const sends = S.sends.filter(x => x.date === S.D).map(x => ({ date: x.date, id: x.memberId, branch: x.branch, trigger: x.trigger, text: x.message, status: x.status, by: x.confirmer, source: '網站' }));
     const ym = U.prevMonth(U.monthOf(S.D));
@@ -725,6 +726,10 @@ const App = (() => {
       <h3>LINE 推播中繼（技術說明）</h3>
       <p>中繼網址 <input id="cfgRelay" value="${h(c.lineRelayUrl)}" size="50"> 共用密語 <input type="password" id="cfgSecret" value="${h(c.lineRelaySecret)}"></p>
       <p class="muted">瀏覽器不能直接呼叫 LINE Messaging API，也不能放 Channel access token。請依 repo 裡的 <code>docs/line-relay.gs</code> 建一個 Google Apps Script 中繼，token 存在中繼端。沒設定時，有綁定的會員記「測試（未實際發送）」。</p>
+      <h3>人員的 LINE userId（LINE 人員選單）</h3>
+      ${S.ds && S.ds.lineStaff.length ? `<p class="muted">每位人員用自己的 LINE 傳「我的ID」給官方帳號，把回覆的 U 開頭 userId 貼在這裡。一個 LINE 帳號只填一位。只有「行銷專員」能在 LINE 上確認發送（PERM-04）；店長只看自己分館（PERM-02）。這裡有填的優先，沒填就用 LINE綁定對照表.csv 裡的。儲存後會自動同步到 LINE，再到 Apps Script 執行 setupStaffMenu。</p>
+      <table class="t"><tr><th>編號</th><th>姓名</th><th>職務</th><th>分館</th><th>LINE userId</th></tr>${S.ds.lineStaff.map(x => `<tr><td>${h(x.id)}</td><td>${h(x.name)}</td><td>${h(x.role)}</td><td>${h(x.branch || '—')}</td><td><input data-cfg-staff="${h(x.id)}" value="${h(c.staffUids[x.id] || x.uid || '')}" placeholder="U 開頭" size="36"></td></tr>`).join('')}</table>`
+        : '<p class="muted">請先在「上傳資料」上傳含 LINE綁定對照表.csv 的資料，這裡才會列出人員。</p>'}
       <p>測試推播：LINE userId <input id="testUid" placeholder="U 開頭的 userId" size="36"> <button data-act="testPush">傳一則測試訊息</button></p>
       <p>${ro ? '' : '<button data-act="saveCfg" class="primary">儲存設定</button> <button data-act="resetCfg">恢復預設</button>'}</p>
     </section>`;
@@ -853,7 +858,17 @@ const App = (() => {
     c.healthWords = $('#cfgHealth').value.split(/[、,，\s]+/).filter(Boolean);
     c.geminiKey = $('#cfgKey').value.trim(); c.geminiModel = $('#cfgModel').value.trim() || 'gemini-2.5-flash';
     c.lineRelayUrl = $('#cfgRelay').value.trim(); c.lineRelaySecret = $('#cfgSecret').value;
-    Store.saveConfig(c); alertBox('已儲存');
+    const bad = [];
+    document.querySelectorAll('[data-cfg-staff]').forEach(i => {
+      const v = i.value.trim();
+      if (v && !/^U[0-9a-f]{32}$/.test(v)) bad.push(i.dataset.cfgStaff);
+      if (v) c.staffUids[i.dataset.cfgStaff] = v; else delete c.staffUids[i.dataset.cfgStaff];
+    });
+    Store.saveConfig(c);
+    const warn = bad.length ? '\n注意：這些人員的 userId 格式看起來不對（應為 U 加 32 碼英數）：' + bad.join('、') : '';
+    if (relayOn() && S.ds && S.day) syncLine(false).then(() => alertBox('已儲存，並已同步到 LINE' + warn)).catch(err => alertBox('已儲存，但同步到 LINE 失敗：' + err.message + warn));
+    else if (relayOn() && S.ds) alertBox('已儲存。請到「每日名單」按「同步到 LINE」' + warn);
+    else alertBox('已儲存' + warn);
   }
 
   function dlList() {
