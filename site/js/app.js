@@ -380,11 +380,8 @@ const App = (() => {
       if (!uid) status = '未綁定';
       else if (!cfg.lineRelayUrl) status = '測試（未實際發送）';
       else {
-        try {
-          const res = await fetch(cfg.lineRelayUrl, { method: 'POST', headers: { 'Content-Type': 'text/plain;charset=utf-8' }, body: JSON.stringify({ secret: cfg.lineRelaySecret, to: uid, text }) });
-          const j = await res.json().catch(() => ({}));
-          status = j.ok ? '已發送' : `發送失敗（${j.error || 'HTTP ' + res.status}）`;
-        } catch (e) { status = `發送失敗（${e.message}）`; }
+        const r = await pushLine(uid, text);
+        status = r.ok ? '已發送' : `發送失敗（${r.error}）`;
       }
       day.results[id] = { status, precheck: '通過' };
       S.sends.push({ date: S.D, memberId: id, branch: r.分館, trigger: r.選定觸發, message: text, status, confirmer: a.by || confirmer, source: '系統發送', aiText: day.drafts[id].text, edited: !!a.text && a.text !== day.drafts[id].text });
@@ -394,6 +391,17 @@ const App = (() => {
     await U.idbSet('sends', S.sends);
     await saveDay();
     render();
+  }
+
+  // LINE 推播：經 Google Apps Script 中繼（token 只存在中繼端）。用 text/plain 避免 CORS 預檢。
+  async function pushLine(to, text) {
+    const cfg = Store.config();
+    try {
+      const res = await fetch(cfg.lineRelayUrl, { method: 'POST', redirect: 'follow', headers: { 'Content-Type': 'text/plain;charset=utf-8' }, body: JSON.stringify({ action: 'push', secret: cfg.lineRelaySecret, to, text }) });
+      const j = await res.json().catch(() => null);
+      if (!j) return { ok: false, error: '中繼沒有回傳結果（請確認已部署新版本）' };
+      return j.ok ? { ok: true } : { ok: false, error: j.error || 'HTTP ' + res.status };
+    } catch (e) { return { ok: false, error: '連不到中繼：' + e.message }; }
   }
 
   function roleLabel() { return ROLE_NAMES[S.role] + (S.role === 'shop' ? '（' + S.roleBranch + '）' : ''); }
@@ -643,6 +651,7 @@ const App = (() => {
       <h3>LINE 推播中繼（技術說明）</h3>
       <p>中繼網址 <input id="cfgRelay" value="${h(c.lineRelayUrl)}" size="50"> 共用密語 <input type="password" id="cfgSecret" value="${h(c.lineRelaySecret)}"></p>
       <p class="muted">瀏覽器不能直接呼叫 LINE Messaging API，也不能放 Channel access token。請依 repo 裡的 <code>docs/line-relay.gs</code> 建一個 Google Apps Script 中繼，token 存在中繼端。沒設定時，有綁定的會員記「測試（未實際發送）」。</p>
+      <p>測試推播：LINE userId <input id="testUid" placeholder="U 開頭的 userId" size="36"> <button data-act="testPush">傳一則測試訊息</button></p>
       <p>${ro ? '' : '<button data-act="saveCfg" class="primary">儲存設定</button> <button data-act="resetCfg">恢復預設</button>'}</p>
     </section>`;
   }
@@ -713,6 +722,15 @@ const App = (() => {
         if (!S.ds.members.has(id)) return alertBox('查無此會員編號');
         S.lineEvents.push({ memberId: id, date: $('#lineDate').value, type: act === 'lineBlock' ? 'block' : 'unblock', at: new Date().toISOString() });
         await U.idbSet('lineEvents', S.lineEvents); alertBox('已記錄'); render(); break;
+      }
+      case 'testPush': {
+        saveCfg();
+        const uid = $('#testUid').value.trim();
+        if (!Store.config().lineRelayUrl || !uid) return alertBox('請先填中繼網址與 userId');
+        t.disabled = true;
+        const r = await pushLine(uid, '【測試】超派健身聚樂館會員關懷系統推播測試。');
+        t.disabled = false;
+        alertBox(r.ok ? '已送出，請到 LINE 確認' : '失敗：' + r.error); break;
       }
       case 'saveCfg': saveCfg(); break;
       case 'resetCfg': if (confirm('恢復預設設定？')) { Store.resetConfig(); render(); } break;
