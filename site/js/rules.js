@@ -13,13 +13,16 @@ const R = (() => {
     visits:   { label: '到店紀錄.csv', match: /到店紀錄/, daily: true, cols: ['會員編號', '打卡時間', '分館'], dateCol: '打卡時間' },
     purchase: { label: '會籍購買紀錄.csv', match: /會籍購買/, daily: true, cols: ['單號', '會員編號', '日期', '類型', '原到期日', '會籍到期日'], dateCol: '日期' },
     pt:       { label: '私教上課紀錄.csv', match: /私教上課/, daily: true, cols: ['會員編號', '上課日', '剩餘堂數'], dateCol: '上課日' },
-    consent:  { label: '同意與退訂紀錄.csv', match: /同意與退訂|同意/, daily: true, cols: ['會員編號', '日期', '動作'], dateCol: '日期' },
+    consent:  { label: '同意與退訂紀錄.csv', match: /同意與退訂|同意/, daily: true, cols: ['會員編號', '日期', '動作'] }, // 異動才有紀錄，不檢查最後日期（AC-10）
     sends:    { label: '發送紀錄（上線前）.csv', match: /發送紀錄/, daily: false, cols: ['發送日', '會員編號', '分館', '觸發', '狀態'], dateCol: '發送日' },
     line:     { label: 'LINE綁定對照表.csv', match: /LINE|綁定/i, daily: false, cols: ['類型', '編號', 'LINE userId'] },
     org:      { label: '分館與人員.xlsx', match: /分館與人員/, daily: false, cols: [] },
   };
 
   function detectKind(fileName) {
+    const isXlsx = /\.xlsx?$/i.test(fileName);
+    if (/分館與人員/.test(fileName)) return isXlsx ? 'org' : null;
+    if (!/\.csv$/i.test(fileName)) return null; // 其他資料一律用 CSV（例如 到店紀錄.xlsx 是同一份資料的另存版本）
     for (const [k, f] of Object.entries(FILES)) if (f.match.test(fileName)) return k;
     return null;
   }

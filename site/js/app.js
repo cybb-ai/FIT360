@@ -217,7 +217,7 @@ const App = (() => {
     const day = await U.idbGet('day:' + S.D);
     if (day && !Object.keys(day.actions || {}).length && !Object.keys(day.results || {}).length) await U.idbSet('day:' + S.D, undefined);
     await loadSnapshotFor(S.D);
-    if (unknown.length) alertBox('無法辨識的檔案：' + unknown.join('、'));
+    if (unknown.length) alertBox('已略過不需要的檔案：' + unknown.join('、') + '（其他資料一律用 .csv）');
     render();
   }
 
