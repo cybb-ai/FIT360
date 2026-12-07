@@ -16,7 +16,7 @@
  *   4. 在網站按「同步到 LINE」，人員名單就會寫進試算表。
  *   5. 回到這裡，上方函式選單選 setupStaffMenu，按「執行」，人員的 LINE 就會出現選單。
  *
- * 試算表分頁（自動建立）：每日名單、發送紀錄、人員、會員LINE、LINE封鎖紀錄、月報、設定
+ * 試算表分頁（自動建立）：每日名單、發送紀錄、人員、會員LINE、LINE封鎖紀錄、月報、設定、推播紀錄
  * 名單與紀錄不存姓名和手機，只存會員編號（推論：LINE 對話可能被轉傳，PAIN-09、RPT-03）。
  */
 
@@ -346,9 +346,21 @@ function reply_(token, messages) {
 function push_(to, messages) {
   var res = UrlFetchApp.fetch('https://api.line.me/v2/bot/message/push', { method: 'post', contentType: 'application/json', headers: { Authorization: 'Bearer ' + prop_('LINE_TOKEN') }, payload: JSON.stringify({ to: to, messages: messages }), muteHttpExceptions: true });
   var code = res.getResponseCode();
+  logPush_(to, messages.map(function (m) { return m.text || ''; }).join('\n'), code);
   if (code === 200) return { ok: true };
   var msg = ''; try { msg = JSON.parse(res.getContentText()).message || ''; } catch (x) {}
   // FLOW-06：失敗原因
   var reason = code === 429 ? '當月額度不足' : code === 401 ? '權杖無效' : code === 400 ? '使用者 ID 不存在或格式錯誤' : code >= 500 ? 'LINE 伺服器錯誤' : 'HTTP ' + code;
   return { ok: false, error: reason + (msg ? '：' + msg : '') };
+}
+
+// 推播紀錄：沿用舊版的「推播紀錄」分頁（沒有就自動建立）；只記 userId，不記姓名手機
+function logPush_(to, text, code) {
+  try {
+    var ss = SpreadsheetApp.getActiveSpreadsheet();
+    if (!ss) return;
+    var sh = ss.getSheetByName('推播紀錄') || ss.insertSheet('推播紀錄');
+    if (sh.getLastRow() === 0) sh.appendRow(['時間', 'LINE userId', '訊息', 'LINE 回應碼']);
+    sh.appendRow([new Date(), to, text, code]);
+  } catch (err) {}
 }
