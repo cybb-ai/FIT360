@@ -104,7 +104,11 @@ const R = (() => {
     if (parsed.line) for (const r of parsed.line.records) {
       const uid = r['LINE userId'];
       if (r['類型'] === '會員' && uid) line.set(r['編號'], uid);
-      if (r['類型'] === '人員') lineStaff.push({ id: r['編號'], name: r['姓名'] || '', role: r['職務或分館'] || '', uid });
+      if (r['類型'] === '人員') {
+        const raw = r['職務或分館'] || '';
+        const m = raw.match(/^(.+?)[（(](.+?)[）)]$/);
+        lineStaff.push({ id: r['編號'], name: r['姓名'] || '', role: m ? m[1] : raw, branch: m ? m[2] : '', uid });
+      }
     }
 
     const branches = [...new Set([...members.values()].map(m => m.branch).filter(Boolean))].sort();

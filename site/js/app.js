@@ -89,7 +89,7 @@ const App = (() => {
     await saveDay();
     return S.day;
   }
-  async function saveDay() { await U.idbSet('day:' + S.day.D, S.day); }
+  async function saveDay() { await U.idbSet('day:' + S.day.D, S.day); scheduleSync(); }
 
   // ---------- 名單資料（確認畫面才帶入姓名，DATA-12） ----------
   function sal(m) { return m.name.slice(0, 1) + (m.gender === 'F' ? '小姐' : m.gender === 'M' ? '先生' : '會員'); }
@@ -140,6 +140,7 @@ const App = (() => {
       const w = document.createElement('div'); w.className = 'tablewrap'; t.replaceWith(w); w.appendChild(t);
     });
     if (p === 'report') renderObservations();
+    if (p === 'daily' && S.day) pullLine().then(ch => { if (ch) render(); }).catch(e => alertBox('LINE 同步失敗：' + e.message));
   }
 
   function needData() {
@@ -276,9 +277,11 @@ const App = (() => {
           <button data-act="send" class="primary" ${pending ? 'disabled' : ''}>送出：發送已確認的訊息</button>
           <button data-act="closeDay">結束今天（沒確認的記「未確認」）</button>` : ''}
           <button data-act="dlList">下載名單 CSV</button>
+          ${relayOn() && isStaff ? '<button data-act="syncLine">同步到 LINE</button>' : ''}
         </div>
       </div>
       ${!isStaff ? '<p class="muted">只有行銷專員可以確認與發送（PERM-04）。</p>' : ''}
+      ${relayOn() ? `<p class="muted" id="syncInfo">${S.lastSync ? '已同步到 LINE：' + S.lastSync.toLocaleTimeString() : '名單會自動同步到 LINE 人員選單；LINE 上確認發送的結果會自動帶回這裡。'}</p>` : ''}
       ${day.closed && !sent ? '<p class="warnText">今天已結束，沒有人確認的名單不自動發送、不補發（FLOW-04）。</p>' : ''}
       <table class="t list">
         <tr><th>會員</th><th>符合的關懷</th><th>選定</th><th>可發／原因</th><th style="width:40%">文案與自動檢查</th><th>專員動作／發送結果</th></tr>
@@ -354,6 +357,7 @@ const App = (() => {
     $('#busy').textContent = '';
     await saveDay();
     render();
+    if (relayOn()) syncLine(true).catch(e => alertBox('LINE 同步失敗：' + e.message));
   }
 
   // 步驟 9～11
@@ -391,6 +395,75 @@ const App = (() => {
     await U.idbSet('sends', S.sends);
     await saveDay();
     render();
+    scheduleSync();
+  }
+
+  // ---------- 與 LINE 後台（Google 試算表）同步 ----------
+  let syncTimer = null, lastPull = 0;
+  function relayOn() { const c = Store.config(); return !!(c.lineRelayUrl && c.lineRelaySecret); }
+  async function relayCall(payload) {
+    const cfg = Store.config();
+    const res = await fetch(cfg.lineRelayUrl, { method: 'POST', redirect: 'follow', headers: { 'Content-Type': 'text/plain;charset=utf-8' }, body: JSON.stringify({ ...payload, secret: cfg.lineRelaySecret }) });
+    const j = await res.json().catch(() => null);
+    if (!j) throw new Error('中繼沒有回傳結果（請確認 Apps Script 已部署新版本）');
+    if (!j.ok) throw new Error(j.error || '同步失敗');
+    return j;
+  }
+  function scheduleSync() { if (!relayOn()) return; clearTimeout(syncTimer); syncTimer = setTimeout(() => syncLine(false).catch(() => {}), 1500); }
+
+  // 網站 → 試算表：名單只放會員編號、分館、觸發、文案（不放姓名手機），以及人員與月報數字
+  async function syncLine(notify) {
+    if (!relayOn() || !S.ds || !S.day) return;
+    const day = S.day;
+    const rows = day.judgments.filter(r => r._triggers.length).map(r => {
+      const id = r.會員編號, a = day.actions[id], d = day.drafts[id], res = day.results[id];
+      return { id, branch: r.分館, triggers: r.符合的觸發, selected: r.選定觸發, canSend: r.可發 === '是', reason: r.沒發原因,
+        bound: r.LINE綁定 === '是', uid: S.ds.line.get(id) || '', text: a && a.text ? a.text : d ? d.text : '', usedTemplate: !!(d && d.usedTemplate),
+        action: a ? a.action : '', by: a ? a.by || '' : '', status: res ? (res.blocked ? '發送前檢查擋下（' + res.blocked + '）' : res.status) : '' };
+    });
+    const staff = S.ds.lineStaff.map(x => ({ id: x.id, name: x.name, role: x.role, branch: x.branch, uid: x.uid || '' }));
+    const members = [...S.ds.line.entries()].map(([id, uid]) => ({ id, uid }));
+    const sends = S.sends.filter(x => x.date === S.D).map(x => ({ date: x.date, id: x.memberId, branch: x.branch, trigger: x.trigger, text: x.message, status: x.status, by: x.confirmer, source: '網站' }));
+    const ym = U.prevMonth(U.monthOf(S.D));
+    const versions = {};
+    for (const b of ['', ...S.ds.branches]) {
+      const rep = await buildReport(ym, b);
+      versions[b || '全館'] = { total: rep.total, byTrigger: rep.byTrigger.map(t => ({ trigger: t.trigger, sent: t.sent, rate: t.rate })), byBranch: rep.byBranch.map(x => ({ branch: x.branch, sent: x.sent, rate: x.rate })),
+        noSend: rep.noSend.map(n => ({ reason: n.reason, n: n.n })), obsText: lastObs[ym + '|' + b] || [] };
+    }
+    await relayCall({ action: 'sync', siteUrl: location.href.replace(/#.*$/, ''), date: S.D, rows, staff, members, sends, report: { ym, versions }, notify: !!notify });
+    S.lastSync = new Date();
+    const el = $('#syncInfo'); if (el) el.textContent = '已同步到 LINE：' + S.lastSync.toLocaleTimeString();
+  }
+
+  // 試算表 → 網站：LINE 上的確認與發送結果、封鎖通知
+  async function pullLine() {
+    if (!relayOn() || !S.ds || !S.day || Date.now() - lastPull < 20000) return false;
+    lastPull = Date.now();
+    const j = await relayCall({ action: 'pull', date: S.D });
+    let changed = false;
+    for (const r of j.rows) {
+      if (!r.status || S.day.results[r.id]) continue;
+      const blocked = /擋下（(.+)）/.exec(r.status);
+      S.day.results[r.id] = blocked ? { blocked: blocked[1] } : { status: r.status, precheck: '通過' };
+      S.day.actions[r.id] = { ...(S.day.actions[r.id] || {}), action: r.action || '確認', by: r.by + '（LINE）' };
+      changed = true;
+    }
+    for (const x of j.sends) {
+      if (S.sends.some(y => y.date === x.date && y.memberId === x.id)) continue;
+      S.sends.push({ date: x.date, memberId: x.id, branch: x.branch, trigger: x.trigger, message: x.text, status: x.status, confirmer: x.by, source: 'LINE 選單' });
+      changed = true;
+    }
+    for (const b of j.blocks) {
+      if (S.lineEvents.some(e => e.memberId === b.id && e.date === b.date && e.type === b.type)) continue;
+      S.lineEvents.push({ memberId: b.id, date: b.date, type: b.type, at: new Date().toISOString(), source: 'LINE 通知' });
+      changed = true;
+    }
+    if (changed) {
+      if (Object.keys(S.day.results).length) S.day.closed = true;
+      await saveDay(); await U.idbSet('sends', S.sends); await U.idbSet('lineEvents', S.lineEvents);
+    }
+    return changed;
   }
 
   // LINE 推播：經 Google Apps Script 中繼（token 只存在中繼端）。用 text/plain 避免 CORS 預檢。
@@ -521,6 +594,7 @@ const App = (() => {
 
   // ===== 月報（步驟 14、17） =====
   let lastReport = null;
+  const lastObs = {};
   async function buildReport(ym, branch) {
     const days = [];
     for (let d = 1; d <= U.daysInMonth(ym); d++) days.push(`${ym}-${String(d).padStart(2, '0')}`);
@@ -611,7 +685,7 @@ const App = (() => {
       try {
         const { obs, engine } = await AI.observations(rep);
         const bad = AI.checkNumbers(obs, rep);
-        if (!bad.length) { html = `<ol>${obs.map(o => `<li>${h(o)}</li>`).join('')}</ol><p class="muted">${h(engine)}產生；觀察裡的數字已比對與表上一致（RPT-07）${attempt ? `，重新產生 ${attempt} 次` : ''}。</p>`; break; }
+        if (!bad.length) { lastObs[rep.ym + '|' + (rep.branch || '')] = obs; html = `<ol>${obs.map(o => `<li>${h(o)}</li>`).join('')}</ol><p class="muted">${h(engine)}產生；觀察裡的數字已比對與表上一致（RPT-07）${attempt ? `，重新產生 ${attempt} 次` : ''}。</p>`; break; }
         html = `<p class="warnText">本期 AI 觀察未通過數字檢查</p><p class="muted">表上找不到的數字：${bad.map(h).join('、')}（RPT-13【假設】）</p>`;
       } catch (e) { html = `<p class="warnText">本期 AI 觀察未通過數字檢查</p><p class="muted">AI 呼叫失敗：${h(e.message)}</p>`; }
     }
@@ -732,6 +806,7 @@ const App = (() => {
         t.disabled = false;
         alertBox(r.ok ? '已送出，請到 LINE 確認' : '失敗：' + r.error); break;
       }
+      case 'syncLine': t.disabled = true; try { await syncLine(false); lastPull = 0; await pullLine(); alertBox('已同步到 LINE'); render(); } catch (err) { alertBox('LINE 同步失敗：' + err.message); } t.disabled = false; break;
       case 'saveCfg': saveCfg(); break;
       case 'resetCfg': if (confirm('恢復預設設定？')) { Store.resetConfig(); render(); } break;
     }
