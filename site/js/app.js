@@ -1,4 +1,4 @@
-// 畫面與流程控制：依流程圖頁 1～3 的步驟串起來。
+// 畫面與流程控制：依 PRD 第 15 章步驟 1～17 串起來。
 'use strict';
 
 const App = (() => {
@@ -100,7 +100,7 @@ const App = (() => {
 
   // ---------- 畫面 ----------
   const PAGES = [
-    ['home', '總覽與流程圖', 'home', ''], ['upload', '上傳資料', 'upload', '每日作業'], ['daily', '每日名單與發送', 'list', '每日作業'],
+    ['home', '總覽', 'home', ''], ['upload', '上傳資料', 'upload', '每日作業'], ['daily', '每日名單與發送', 'list', '每日作業'],
     ['records', '發送與沒發紀錄', 'send', '每日作業'], ['line', 'LINE 封鎖通知', 'userx', '每日作業'],
     ['judge', '判斷表查詢', 'search', '查詢與報表'], ['effect', '成效明細', 'trend', '查詢與報表'], ['report', '月報', 'report', '查詢與報表'],
     ['settings', '設定', 'sliders', '系統'],
@@ -150,11 +150,10 @@ const App = (() => {
 
   // ===== 總覽 =====
   function pHome() {
-    const flowUrl = new URL('會員關懷系統流程圖_PRDv1.0.drawio', location.href).href;
     return `
     <section class="card">
       <h2>超派健身聚樂館｜會員關懷系統</h2>
-      <p>依《會員關懷系統流程圖 PRD v1.0》建置。資料由行銷專員每天上傳 → 系統依規則產生每日判斷表與名單 → AI 只寫建議文案 → 專員確認後才發送（LINE 推播或人工傳送）→ 寫入發送紀錄並回填判斷表。</p>
+      <p>依 PRD v1.0 建置。資料由行銷專員每天上傳 → 系統依規則產生每日判斷表與名單 → AI 只寫建議文案 → 專員確認後才發送（LINE 推播或人工傳送）→ 寫入發送紀錄並回填判斷表。</p>
       <p class="muted">所有公司名、人名、手機、金額皆為虛構（題目「專案背景」）。上傳的資料只在這台電腦的瀏覽器裡計算與保存，不會上傳到任何伺服器。</p>
       <div class="grid3">
         <div class="stat"><div class="k">今天（基準日）</div><div class="v">${h(U.withWd(S.D))}</div></div>
@@ -163,25 +162,20 @@ const App = (() => {
       </div>
     </section>
     <section class="card">
-      <h3>流程與畫面對照</h3>
+      <h3>作業步驟與畫面對照</h3>
       <table class="t">
-        <tr><th>流程圖</th><th>步驟</th><th>內容</th><th>人工介入</th><th>畫面</th></tr>
-        <tr><td>頁 1</td><td>1～2</td><td>專員上傳資料檔，存成原始快照，檢查欄位與最後日期；漏上傳日期補產生判斷表</td><td><span class="tag mn">人工操作</span> <span class="tag cp"><svg class="ic" aria-hidden="true"><use href="#i-hand"/></svg>確認點①</span></td><td><a href="#upload">① 上傳資料</a></td></tr>
-        <tr><td>頁 1</td><td>3～6</td><td>清理資料、產生每日判斷表（會籍、同意、七天限制）、標出觸發、選定觸發與沒發原因</td><td><span class="tag cp"><svg class="ic" aria-hidden="true"><use href="#i-hand"/></svg>確認點①</span>（資料異常、同日多筆）</td><td><a href="#daily">② 每日名單</a>、<a href="#judge">判斷表查詢</a></td></tr>
-        <tr><td>頁 1</td><td>7</td><td>列出名單；AI 為可發會員寫建議文案並自動檢查（最多重新產生 2 次，再改用範本）</td><td>否</td><td><a href="#daily">② 每日名單</a></td></tr>
-        <tr><td>頁 1</td><td>8</td><td>專員看完整名單與每一則文案：確認、修改、移除</td><td><span class="tag cp"><svg class="ic" aria-hidden="true"><use href="#i-hand"/></svg>確認點②</span></td><td><a href="#daily">② 每日名單</a></td></tr>
-        <tr><td>頁 1</td><td>9～11</td><td>發送前用最新資料重新檢查；LINE 推播或記「未綁定」；寫入發送紀錄並回填判斷表</td><td>否</td><td><a href="#daily">② 每日名單</a>、<a href="#records">發送紀錄</a></td></tr>
-        <tr><td>頁 1</td><td>12</td><td>未綁定會員人工傳送後勾選「人工發送」（隔天新名單產生前截止）</td><td><span class="tag mn">人工操作</span></td><td><a href="#daily">② 每日名單</a></td></tr>
-        <tr><td>頁 1</td><td>15～16</td><td>LINE 封鎖／解除封鎖通知；專員到會員系統登錄</td><td><span class="tag mn">人工操作</span></td><td><a href="#line">LINE 封鎖通知</a></td></tr>
-        <tr><td>頁 2</td><td>13</td><td>判定成效（有效／無效／觀察中）並回填</td><td>否</td><td><a href="#effect">成效明細</a></td></tr>
-        <tr><td>頁 2</td><td>14</td><td>月報：程式算數字，AI 寫三點觀察，比對數字後直接交付（不設確認點）</td><td>否</td><td><a href="#report">月報</a></td></tr>
-        <tr><td>頁 3</td><td>17</td><td>上線前月份（10 月）重算：判斷段依規則重算，回填實際發送，標出錯發與漏發</td><td>否</td><td><a href="#report">月報</a>（選 10 月）</td></tr>
+        <tr><th>步驟</th><th>內容</th><th>人工介入</th><th>畫面</th></tr>
+        <tr><td>1～2</td><td>專員上傳資料檔，存成原始快照，檢查欄位與最後日期；漏上傳日期補產生判斷表</td><td><span class="tag mn">人工操作</span> <span class="tag cp"><svg class="ic" aria-hidden="true"><use href="#i-hand"/></svg>確認點①</span></td><td><a href="#upload">① 上傳資料</a></td></tr>
+        <tr><td>3～6</td><td>清理資料、產生每日判斷表（會籍、同意、七天限制）、標出觸發、選定觸發與沒發原因</td><td><span class="tag cp"><svg class="ic" aria-hidden="true"><use href="#i-hand"/></svg>確認點①</span>（資料異常、同日多筆）</td><td><a href="#daily">② 每日名單</a>、<a href="#judge">判斷表查詢</a></td></tr>
+        <tr><td>7</td><td>列出名單；AI 為可發會員寫建議文案並自動檢查（最多重新產生 2 次，再改用範本）</td><td>否</td><td><a href="#daily">② 每日名單</a></td></tr>
+        <tr><td>8</td><td>專員看完整名單與每一則文案：確認、修改、移除</td><td><span class="tag cp"><svg class="ic" aria-hidden="true"><use href="#i-hand"/></svg>確認點②</span></td><td><a href="#daily">② 每日名單</a></td></tr>
+        <tr><td>9～11</td><td>發送前用最新資料重新檢查；LINE 推播或記「未綁定」；寫入發送紀錄並回填判斷表</td><td>否</td><td><a href="#daily">② 每日名單</a>、<a href="#records">發送紀錄</a></td></tr>
+        <tr><td>12</td><td>未綁定會員人工傳送後勾選「人工發送」（隔天新名單產生前截止）</td><td><span class="tag mn">人工操作</span></td><td><a href="#daily">② 每日名單</a></td></tr>
+        <tr><td>15～16</td><td>LINE 封鎖／解除封鎖通知；專員到會員系統登錄</td><td><span class="tag mn">人工操作</span></td><td><a href="#line">LINE 封鎖通知</a></td></tr>
+        <tr><td>13</td><td>判定成效（有效／無效／觀察中）並回填</td><td>否</td><td><a href="#effect">成效明細</a></td></tr>
+        <tr><td>14</td><td>月報：程式算數字，AI 寫三點觀察，比對數字後直接交付（不設確認點）</td><td>否</td><td><a href="#report">月報</a></td></tr>
+        <tr><td>17</td><td>上線前月份（10 月）重算：判斷段依規則重算，回填實際發送，標出錯發與漏發</td><td>否</td><td><a href="#report">月報</a>（選 10 月）</td></tr>
       </table>
-    </section>
-    <section class="card">
-      <h3>流程圖（PRD v1.0）</h3>
-      <p><a href="${h(flowUrl)}" download>下載 .drawio 原檔</a>　·　<a target="_blank" rel="noopener" href="https://viewer.diagrams.net/?highlight=0000ff&nav=1&title=flow.drawio#U${encodeURIComponent(flowUrl)}">在 diagrams.net 開啟</a></p>
-      <iframe class="flow" title="流程圖" loading="lazy" src="https://viewer.diagrams.net/?highlight=0000ff&nav=1&lightbox=0&toolbar=pages%20zoom&page=0#U${encodeURIComponent(flowUrl)}"></iframe>
     </section>`;
   }
 
