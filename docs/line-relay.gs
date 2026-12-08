@@ -158,7 +158,7 @@ function menuAction_(p, staff) {
     case 'review': {
       if (!isStaff) return [text_('只有行銷專員可以確認與發送（PERM-04）。')];
       if (!D) return [text_('還沒有名單。')];
-      var pend = rowsOf_(D, staff).filter(function (r) { return isCan_(r) && !r[13] && r[11] !== '移除'; });
+      var pend = rowsOf_(D, staff).filter(function (r) { return isCan_(r) && !r[13] && !closed_(r); });
       if (!pend.length) return [text_(D + ' 沒有待確認的訊息。')];
       // FLOW-02：專員要看過每一則文案才能確認
       var chunks = [], cur = '【' + D + ' 待確認 ' + pend.length + ' 則】';
@@ -181,7 +181,7 @@ function menuAction_(p, staff) {
     case 'unbound': {
       if (!isStaff) return [text_('只有行銷專員可以查看。')];
       if (!D) return [text_('還沒有名單。')];
-      var un = rowsOf_(D, staff).filter(function (r) { return isCan_(r) && r[7] !== '是' && r[11] !== '移除'; });
+      var un = rowsOf_(D, staff).filter(function (r) { return isCan_(r) && r[7] !== '是' && !closed_(r); });
       if (!un.length) return [text_('沒有未綁定的會員。')];
       var out = '【未綁定會員 ' + un.length + ' 人，需人工傳送（SEND-05）】\n傳送後請到網站勾選「已人工傳送」（當天截止，SEND-06）。';
       un.forEach(function (r) { out += '\n\n' + r[1] + '｜' + r[2] + '\n' + r[9]; });
@@ -222,7 +222,7 @@ function sendAll_(D, staff) {
     var n = { sent: 0, unbound: 0, failed: 0, blocked: 0 };
     for (var i = 1; i < vals.length; i++) {
       var r = vals[i];
-      if (String(r[0]) !== D || r[5] !== '是' || r[13] || r[11] === '移除') continue;
+      if (String(r[0]) !== D || r[5] !== '是' || r[13] || closed_(r)) continue;
       var id = r[1];
       // FLOW-05：發送前用系統目前的資料再檢查一次
       var reason = '';
@@ -324,6 +324,8 @@ function latestDate_() { var d = values_('list').map(function (r) { return Strin
 // 店長只看自己分館（PERM-02）
 function rowsOf_(D, staff) { return values_('list').filter(function (r) { return String(r[0]) === D && (staff.role !== '店長' || r[2] === staff.branch); }); }
 function isCan_(r) { return r[5] === '是'; }
+// 人工移除，或當天已結束而記「未確認」的，都不能再發（FLOW-04）
+function closed_(r) { return r[11] === '移除' || r[11] === '未確認'; }
 function latestBlockState_() { var m = {}; values_('blocks').forEach(function (b) { m[b[1]] = b[3]; }); return m; }
 function reportFor_(staff) {
   var rows = values_('report'); if (!rows.length) return null;
