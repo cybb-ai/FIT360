@@ -1,0 +1,16 @@
+[project]
+name = "fit360"
+version = "0.1.0"
+description = "超派健身聚樂館 會員關懷系統（依 PRD v1.0 TECH-02 重建：Python＋Supabase＋Cloud Run）"
+requires-python = ">=3.11"
+dependencies = []
+
+[project.optional-dependencies]
+web = ["fastapi>=0.115", "uvicorn[standard]>=0.30", "python-multipart>=0.0.9", "jinja2>=3.1", "httpx>=0.27"]
+test = ["pytest>=8"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+
+[tool.setuptools]
+packages = ["fit360"]

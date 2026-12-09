@@ -1,0 +1,8 @@
+__pycache__/
+*.pyc
+.pytest_cache/
+.venv/
+# 會員資料不放進 repo（公開 repo；技術說明）
+data/
+*.csv
+*.xlsx
