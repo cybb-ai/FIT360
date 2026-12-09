@@ -102,7 +102,8 @@ def check(text: str, i: dict, cfg: dict) -> list[str]:
         issues.append("出現其他類型的優惠")
     if re.search(r"(\d+|[一二三四五六七八九十兩]+)\s*折", rest):
         issues.append("出現設定以外的折扣")
-    if re.search(r"免費.{0,6}(個月|天)", rest):
+    # MSG-04、AC-09：「免費三個月」「三個月免費」都擋（網站版只擋前者，這裡補上後者）
+    if re.search(r"免費.{0,6}(個月|天)", rest) or re.search(r"(個月|天|週|周).{0,4}免費", rest):
         issues.append("出現設定以外的優惠")
     hw = [w for w in cfg["health_words"] if w and w in text]
     if hw:
