@@ -1,0 +1,8 @@
+{% extends "base.html" %}{% block body %}
+<h2>判斷表查詢：某會員為什麼沒收到（AC-13）</h2>
+<form class="fx-row"><label>會員編號 <input name="q" value="{{ q }}"></label><label>判斷日 <input type="date" name="qd" value="{{ qd }}"></label><button>查詢</button>
+<a href="/export/judgments.csv?qd={{ qd }}">下載 {{ qd }} 判斷表 CSV</a></form>
+{% if meta %}<p>{{ meta.note }}</p>{% endif %}
+{% if q and not row %}<p>{{ qd }} 查無 {{ q }} 的判斷表（可能那天還沒產生名單）。</p>{% endif %}
+{% if row %}<table class="fx-table">{% for c in cols %}{% if row.get(c) not in (None, "") %}<tr><th>{{ c }}</th><td>{{ row[c] }}</td></tr>{% endif %}{% endfor %}</table>{% endif %}
+{% endblock %}

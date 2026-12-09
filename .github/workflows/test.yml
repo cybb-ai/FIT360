@@ -1,0 +1,16 @@
+# 自動測試（PRD v1.0 TECH-02：GitHub 負責程式碼與自動測試）
+# 公開 repo 不放企業資料，這裡跑合成資料測試；驗收案例 AC-01～16 在有 FIT360_DATA 的環境跑。
+name: 自動測試
+on:
+  push:
+  pull_request:
+jobs:
+  pytest:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - run: pip install -e ".[test,web]"
+      - run: python -m pytest -q

@@ -1,0 +1,33 @@
+{% extends "base.html" %}{% block body %}
+{% macro pct(r) %}{{ r if r is not none else "不適用" }}{% if r is not none %}%{% endif %}{% endmacro %}
+<h2>{{ ym }} 月報｜{{ branch or "全館" }}</h2>
+<form class="fx-row"><input type="month" name="ym" value="{{ ym }}">
+<select name="branch"><option value="">全館（行銷主管）</option>{% for b in branches %}<option {% if b == branch %}selected{% endif %}>{{ b }}</option>{% endfor %}</select><button>切換</button></form>
+<p>以 {{ rep.as_of }} 為今天、使用 {{ rep.snapshot_date }} 快照計算（RPT-08）。{% if rep.pre_launch %}判斷依規則重算，發送依實際發送紀錄；全部為上線前人工發送，沒有推播與未綁定可比較（RPT-11）。{% endif %}</p>
+
+<h3>整體</h3>
+<p>發送 {{ rep.total.sent }} 則｜有效 {{ rep.total.eff }}｜無效 {{ rep.total.inv }}｜成效率 {{ pct(rep.total.rate) }}｜觀察中 {{ rep.total.obs }}{% if rep.failed %}｜發送失敗 {{ rep.failed }}（不算進發送數）{% endif %}</p>
+
+<h3>各關懷類型 × 分館（RPT-02）</h3>
+<table class="fx-table"><thead><tr><th>類型</th>{% for b in rep.branches %}<th>{{ b }}</th>{% endfor %}<th>合計</th></tr></thead><tbody>
+{% for m in rep.matrix %}{% set t = rep.by_trigger[loop.index0] %}<tr><th>{{ m.trigger }}</th>
+{% for c in m.cells %}<td>{{ c.sent }} 則／有效 {{ c.eff }}／{{ pct(c.rate) }}</td>{% endfor %}
+<td>{{ t.sent }} 則／有效 {{ t.eff }}／{{ pct(t.rate) }}{% if t.obs %}（觀察中 {{ t.obs }}）{% endif %}</td></tr>{% endfor %}
+<tr><th>合計</th>{% for b in rep.by_branch %}<td>{{ b.sent }} 則／有效 {{ b.eff }}／{{ pct(b.rate) }}</td>{% endfor %}<td>{{ rep.total.sent }} 則／有效 {{ rep.total.eff }}／{{ pct(rep.total.rate) }}</td></tr>
+</tbody></table>
+
+<h3>依發送狀態（EFF-08）</h3>
+<ul>{% for s in rep.by_status %}<li>{{ s.status }}：{{ s.sent }} 則，有效 {{ s.eff }}，成效率 {{ pct(s.rate) }}</li>{% endfor %}</ul>
+
+<h3>沒發的原因（一人一天算 1 人次，RPT-10）</h3>
+<table class="fx-table"><thead><tr><th>原因</th>{% for b in rep.branches %}<th>{{ b }}</th>{% endfor %}<th>人次</th><th>不重複人數</th></tr></thead><tbody>
+{% for r in rep.no_send %}<tr><th>{{ r.reason }}</th>{% for v in r.per_branch %}<td>{{ v }}</td>{% endfor %}<td>{{ r.n }}</td><td>{{ r.people }}</td></tr>{% endfor %}
+</tbody></table>
+<p>符合關懷 {{ rep.eligible }} 人次 ＝ 發出 {{ rep.total.sent + rep.failed }} ＋ 沒發 {{ rep.no_send_total }}；另有優先順序較低 {{ rep.lower_count }} 筆。</p>
+{% if rep.pre_launch %}<p>依規則可發、實際未發：{{ rep.missed_count }} 人次；錯發：{{ rep.wrong|length }} 則（請企業自行核對）。</p>{% endif %}
+
+<h3>三點觀察（AI，數字已由程式比對，RPT-06、RPT-07）</h3>
+{% if rep.observations.passed %}<ol>{% for o in rep.observations.obs %}<li>{{ o }}</li>{% endfor %}</ol><p><small>產生方式：{{ rep.observations.engine }}</small></p>
+{% else %}<p>{{ rep.observations.note }}</p>{% endif %}
+<p><small>月報不含會員姓名、手機與會員編號（RPT-03、RPT-04）。</small></p>
+{% endblock %}

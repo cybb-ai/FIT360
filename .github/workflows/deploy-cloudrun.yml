@@ -1,0 +1,45 @@
+# 部署到 Google Cloud Run 台灣機房（PRD v1.0 TECH-02）
+# 金鑰都放在 GitHub Secrets，不寫進程式（技術說明）。測試沒過不部署。
+name: 部署 Cloud Run
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - run: pip install -e ".[test,web]"
+      - run: python -m pytest -q
+  deploy:
+    needs: test
+    runs-on: ubuntu-latest
+    env:
+      HAS_GCP: ${{ secrets.GCP_SA_KEY != '' }}
+    steps:
+      - if: env.HAS_GCP != 'true'
+        run: echo "還沒設定 GCP_SA_KEY，跳過部署（見 帳號設定步驟.md）"
+      - if: env.HAS_GCP == 'true'
+        uses: actions/checkout@v4
+      - if: env.HAS_GCP == 'true'
+        uses: google-github-actions/auth@v2
+        with:
+          credentials_json: ${{ secrets.GCP_SA_KEY }}
+      - if: env.HAS_GCP == 'true'
+        uses: google-github-actions/setup-gcloud@v2
+      - if: env.HAS_GCP == 'true'
+        name: gcloud run deploy
+        run: |
+          gcloud run deploy fit360 \
+            --project "${{ secrets.GCP_PROJECT_ID }}" \
+            --region asia-east1 \
+            --source . \
+            --allow-unauthenticated \
+            --min-instances 1 --max-instances 2 \
+            --memory 1Gi --cpu 1 \
+            --set-env-vars "^@^SUPABASE_URL=${{ secrets.SUPABASE_URL }}@SUPABASE_SECRET_KEY=${{ secrets.SUPABASE_SECRET_KEY }}@GEMINI_API_KEY=${{ secrets.GEMINI_API_KEY }}@LINE_CHANNEL_ACCESS_TOKEN=${{ secrets.LINE_CHANNEL_ACCESS_TOKEN }}@LINE_CHANNEL_SECRET=${{ secrets.LINE_CHANNEL_SECRET }}@FIT360_ACCESS_PASSWORD=${{ secrets.FIT360_ACCESS_PASSWORD }}@FIT360_TODAY=2026-11-02"
+          echo "網址：$(gcloud run services describe fit360 --project "${{ secrets.GCP_PROJECT_ID }}" --region asia-east1 --format 'value(status.url)')"

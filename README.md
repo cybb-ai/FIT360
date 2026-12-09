@@ -1,4 +1,28 @@
-# FIT360｜超派健身聚樂館 會員關懷系統（展示版）
+# FIT360｜超派健身聚樂館 會員關懷系統
+
+> **重建中（PRD v1.0 TECH-02）**：Python 規則程式＋Supabase＋Google Cloud Run（asia-east1）＋GitHub Actions＋LINE Messaging API＋Gemini 付費方案。
+> 新系統在 `fit360/`（規則與流程）、`web/`（Cloud Run 網頁與 LINE 通知接收端）、`supabase/`（資料表）、`tests/`（自動測試）。
+> 下方「展示版」是舊的 GitHub Pages 網站，作為移植對照，新系統上線後停用。
+
+## 新系統（Python）
+
+| 部分 | 位置 | 對應 PRD |
+|---|---|---|
+| 規則程式（判斷表、成效、月報數字） | `fit360/rules.py` | DATA、ELG、CON、TRG、PRI、EFF、RPT |
+| 系統流程（上傳、確認發送、人工發送、成效回填、LINE 封鎖） | `fit360/service.py` | 第 15 章步驟 1～17 |
+| 文案與月報觀察（Gemini） | `fit360/messages.py` | MSG、RPT-06、RPT-07、RPT-13 |
+| 儲存（Supabase／本機） | `fit360/store.py`、`supabase/migrations/` | DATA-11～13、CON-07 |
+| 網頁與 LINE webhook | `web/app.py` | 16.1、16.5、CON-07 |
+
+技術說明：
+
+- 本機執行：`pip install -e ".[web,test]"`，再 `uvicorn web.app:app --reload`；沒設定 `SUPABASE_URL` 時資料存在 `.fit360-store/`。
+- 測試：`python -m pytest -q`。企業資料不放進公開 repo；設定 `FIT360_DATA=<8 份資料檔資料夾>` 才會跑驗收案例 AC-01～AC-16。
+- 與舊網站版比對：同一份企業資料 8/1～12/31 每天的判斷表（800 人 × 31 欄）完全相同（NFR-01）。
+- 部署：push 到 main 時 `.github/workflows/deploy-cloudrun.yml` 先跑測試，通過才部署到 Cloud Run；金鑰都在 GitHub Secrets。
+- 設計系統：把「超派健身聚樂館_DesignSystem」的 `care-grid.css`、`tokens.resolved.json` 原封不動放進 `web/static/`。
+
+# 展示版（舊 GitHub Pages 網站）
 
 臺北大學 AI 實戰班企業專題。所有公司名、人名、手機、金額皆為虛構。
 
