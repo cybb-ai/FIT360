@@ -1,0 +1,8 @@
+.git
+site
+docs
+tests
+**/__pycache__
+.fit360-store
+*.csv
+*.xlsx
