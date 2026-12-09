@@ -1,0 +1,13 @@
+{% extends "base.html" %}{% block body %}
+<h2>總覽｜{{ D }}</h2>
+{% if not has_data %}<p>還沒有資料。請到 <a href="/upload">上傳資料</a> 上傳會員系統匯出的檔案。</p>
+{% else %}
+<p>{{ info.meta.note }}</p>
+<ul>
+  <li>今天符合關懷：{{ info.rows }} 人</li>
+  <li>今天可發 {{ info.can }} 人，其中 {{ info.unbound }} 人未綁定、需要人工傳送（SEND-05）</li>
+</ul>
+<p>最近快照：{{ snaps|join("、") }}</p>
+<p><a href="/daily">前往每日名單</a>・<a href="/report">看上個月月報</a></p>
+{% endif %}
+{% endblock %}

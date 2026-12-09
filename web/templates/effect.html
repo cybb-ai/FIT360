@@ -1,0 +1,9 @@
+{% extends "base.html" %}{% block body %}
+<h2>成效明細｜{{ ym }}（以 {{ D }} 為今天判定）</h2>
+<form><input type="month" name="ym" value="{{ ym }}"><button>切換</button></form>
+{% if rep.pre_launch %}<p>上線前月份：判斷依規則重算，發送依實際發送紀錄（「已發送」記成「人工發送」，RPT-11）。</p>{% endif %}
+<p>發送 {{ rep.total.sent }}｜已看得出結果 {{ rep.total.eff + rep.total.inv }}｜有效 {{ rep.total.eff }}｜成效率 {{ rep.total.rate if rep.total.rate is not none else "不適用" }}{% if rep.total.rate is not none %}%{% endif %}｜觀察中 {{ rep.total.obs }}</p>
+<table class="fx-table"><thead><tr><th>發送日</th><th>會員編號</th><th>分館</th><th>觸發</th><th>狀態</th><th>判定日</th><th>結果</th><th>判定依據</th></tr></thead><tbody>
+{% for s in rep.sends %}<tr><td>{{ s.date }}</td><td>{{ s.member_id }}</td><td>{{ s.branch }}</td><td>{{ s.trigger }}</td><td>{{ s.status }}</td><td>{{ s.eff.due }}</td><td>{{ s.eff.result }}</td><td>{{ s.eff.basis }}</td></tr>{% endfor %}
+</tbody></table>
+{% endblock %}

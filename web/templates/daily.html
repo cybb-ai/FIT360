@@ -1,0 +1,49 @@
+{% extends "base.html" %}{% block body %}
+<h2>每日名單｜{{ D }}</h2>
+{% if flash %}<p role="status">{{ flash }}</p>{% endif %}
+<p><strong>今天可發 {{ lst.can_send }} 人，其中 {{ lst.unbound }} 人未綁定、需要人工傳送。</strong> {{ lst.meta.note }}</p>
+<form method="post" action="/daily/drafts"><button>產生建議文案（步驟 7）</button></form>
+
+<form method="post" action="/daily/send">
+<table class="fx-table">
+<thead><tr><th>會員</th><th>符合／選定</th><th>可發</th><th>文案（可修改）</th><th>確認點：專員動作</th></tr></thead>
+<tbody>
+{% for r in lst.rows %}
+{% set s = sends.get(r["會員編號"]) %}
+<tr>
+  <td>{{ r["會員編號"] }}<br>{{ r["姓名"] }}<br>{{ r["分館"] }}</td>
+  <td>{{ r["符合的觸發"] }}<br>→ {{ r["選定觸發"] or "—" }}</td>
+  <td>{% if r["可發"] == "是" %}可發{% if r["LINE綁定"] != "是" %}<br><small>未綁定</small>{% endif %}{% else %}不發：{{ r["沒發原因"] }}{% endif %}</td>
+  <td>
+    {% if s %}<p>{{ s.message }}</p><p>狀態：{{ s.status }}（{{ s.confirmer }}）</p>
+    {% elif r["可發"] == "是" and r.get("_草稿") %}
+      <textarea name="text_{{ r['會員編號'] }}" rows="4">{{ r["_草稿"] }}</textarea>
+      <small>{{ r.get("_文案來源") }}{% if r.get("_文案檢查") %}｜檢查：{{ r["_文案檢查"]|join("、") }}{% else %}｜檢查通過{% endif %}</small>
+      {% if r["LINE綁定"] != "是" %}<p><small>此會員尚未綁定 LINE，系統無法自動發送，需人工傳送。會員完成綁定後即可自動推播（EXT-04）。</small></p>{% endif %}
+    {% elif r.get("回填沒發原因") %}{{ r["回填沒發原因"] }}{% if r.get("發送前檢查結果") %}（{{ r["發送前檢查結果"] }}）{% endif %}
+    {% elif r["可發"] == "是" %}<small>尚未產生文案</small>{% endif %}
+  </td>
+  <td>
+    {% if r["可發"] == "是" and not s and not r.get("專員動作") and r.get("_草稿") %}
+      <label><input type="radio" name="act_{{ r['會員編號'] }}" value="確認"> 確認</label>
+      <label><input type="radio" name="act_{{ r['會員編號'] }}" value="移除"> 移除</label>
+      <input name="reason_{{ r['會員編號'] }}" placeholder="移除原因" size="10">
+    {% elif r.get("專員動作") %}{{ r["專員動作"] }}{% endif %}
+  </td>
+</tr>
+{% endfor %}
+</tbody></table>
+<p><button>送出：確認的發送、移除的記錄（FLOW-02～06）</button></p>
+</form>
+
+{% set pending = sends.values()|selectattr("status", "equalto", "未綁定")|list %}
+{% if pending %}
+<h3>未綁定待人工傳送（SEND-05、SEND-06：今天截止）</h3>
+<form method="post" action="/daily/manual">
+{% for s in pending %}
+<p><label><input type="checkbox" name="manual" value="{{ s.member_id }}"> {{ s.member_id }} 已人工傳送</label><br><small>{{ s.message }}</small></p>
+{% endfor %}
+<button>標記人工發送</button>
+</form>
+{% endif %}
+{% endblock %}

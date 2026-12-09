@@ -1,0 +1,26 @@
+<!doctype html>
+<html lang="zh-Hant">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>{% block title %}會員關懷系統{% endblock %}｜超派健身聚樂館</title>
+<link rel="stylesheet" href="/static/care-grid.css">
+<link rel="stylesheet" href="/static/layout.css">
+</head>
+<body>
+<div class="fx-shell">
+  <nav class="fx-nav" aria-label="主選單">
+    <h1>會員關懷系統</h1>
+    {% for href, label in [("/", "總覽"), ("/upload", "上傳資料"), ("/daily", "每日名單與發送"), ("/judge", "判斷表查詢"), ("/effect", "成效明細"), ("/report", "月報")] %}
+      <a href="{{ href }}" {% if path == href %}aria-current="page"{% endif %}>{{ label }}</a>
+    {% endfor %}
+    <form method="post" action="/settings/who">
+      <label>今天 <input type="date" name="d" value="{{ D }}"></label>
+      <label>操作者 <input name="user" value="{{ user }}" size="8"></label>
+      <button>切換</button>
+    </form>
+    <p><small>登入與分館權限待 PRD 定案（PERM-02）</small></p>
+  </nav>
+  <main class="fx-main">{% block body %}{% endblock %}</main>
+</div>
+</body>
+</html>

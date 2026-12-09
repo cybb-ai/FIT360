@@ -1,0 +1,9 @@
+/* 只放版面排列，不定義顏色、字級；顏色與字級一律來自 care-grid.css（Design System v1.0） */
+.fx-shell { display: grid; grid-template-columns: 220px 1fr; min-height: 100vh; }
+.fx-nav a { display: block; }
+.fx-main { padding: var(--space-6, 24px); overflow-x: auto; }
+.fx-row { display: flex; gap: var(--space-3, 12px); flex-wrap: wrap; align-items: center; }
+.fx-table { border-collapse: collapse; width: 100%; }
+.fx-table th, .fx-table td { padding: var(--space-2, 8px); text-align: left; vertical-align: top; }
+.fx-table textarea { width: 100%; min-width: 280px; }
+@media (max-width: 760px) { .fx-shell { grid-template-columns: 1fr; } }

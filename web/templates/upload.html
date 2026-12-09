@@ -1,0 +1,17 @@
+{% extends "base.html" %}{% block body %}
+<h2>上傳資料（步驟 1～2｜DATA-06、DATA-07、DATA-11）</h2>
+<p>每天上傳 5 份：會員名冊、到店紀錄、會籍購買紀錄、私教上課紀錄、同意與退訂紀錄。分館與人員、LINE 綁定對照表有變動才上傳；沒重新上傳的檔案沿用最近一次的版本。上傳的檔案原封不動存成 {{ D }} 的快照。</p>
+<form method="post" enctype="multipart/form-data">
+  <input type="file" name="files" multiple accept=".csv,.xlsx">
+  <button>上傳並產生 {{ D }} 名單</button>
+</form>
+{% if error %}<div role="alert"><h3>資料異常，已停止（確認點）</h3><p>{{ error }}</p><p>請確認匯出檔的欄位名稱後重新上傳。</p></div>{% endif %}
+{% if result %}
+<h3>已存成 {{ result.snapshot_date }} 快照</h3>
+<p>檔案：{{ result.files|join("、") }}</p>
+{% if result.carried_over %}<p>沿用上一份：{{ result.carried_over|join("、") }}</p>{% endif %}
+{% for w in result.warnings %}<p role="status">⚠ {{ w }}</p>{% endfor %}
+{% if result.backfilled %}<p>補產生判斷表（當天未上傳資料）：{{ result.backfilled|join("、") }}</p>{% endif %}
+<p><a href="/daily">前往每日名單</a></p>
+{% endif %}
+{% endblock %}
